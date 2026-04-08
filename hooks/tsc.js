@@ -1,27 +1,27 @@
-import * as ts from "typescript";
-import * as path from "path";
+import * as ts from "typescript"
+import * as path from "path"
 
 // Read stdin
 async function readInput() {
-  const chunks = [];
+  const chunks = []
   for await (const chunk of process.stdin) {
-    chunks.push(chunk);
+    chunks.push(chunk)
   }
-  return JSON.parse(Buffer.concat(chunks).toString());
+  return JSON.parse(Buffer.concat(chunks).toString())
 }
 
 function runTypeCheck(configPath) {
   // Parse the tsconfig.json file
-  const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
+  const configFile = ts.readConfigFile(configPath, ts.sys.readFile)
   if (configFile.error) {
     console.error(
       ts.formatDiagnostic(configFile.error, {
         getCanonicalFileName: (x) => x,
         getCurrentDirectory: ts.sys.getCurrentDirectory,
         getNewLine: () => ts.sys.newLine,
-      })
-    );
-    return;
+      }),
+    )
+    return
   }
 
   // Parse the configuration
@@ -31,25 +31,25 @@ function runTypeCheck(configPath) {
     readDirectory: ts.sys.readDirectory,
     getCurrentDirectory: ts.sys.getCurrentDirectory,
     onUnRecoverableConfigFileDiagnostic: () => {},
-  };
+  }
 
   const parsed = ts.parseJsonConfigFileContent(
     configFile.config,
     parseConfigHost,
-    path.dirname(configPath)
-  );
+    path.dirname(configPath),
+  )
 
   // Override to ensure no emit
   const compilerOptions = {
     ...parsed.options,
     noEmit: true,
-  };
+  }
 
   // Create the program
-  const program = ts.createProgram(parsed.fileNames, compilerOptions);
+  const program = ts.createProgram(parsed.fileNames, compilerOptions)
 
   // Get all diagnostics
-  const allDiagnostics = ts.getPreEmitDiagnostics(program);
+  const allDiagnostics = ts.getPreEmitDiagnostics(program)
 
   // Format and display diagnostics
   if (allDiagnostics.length > 0) {
@@ -57,32 +57,32 @@ function runTypeCheck(configPath) {
       getCanonicalFileName: (path) => path,
       getCurrentDirectory: ts.sys.getCurrentDirectory,
       getNewLine: () => ts.sys.newLine,
-    };
+    }
 
     const formattedDiagnostics = ts.formatDiagnostics(
       allDiagnostics,
-      formatHost
-    );
-    return formattedDiagnostics; // Type check failed
+      formatHost,
+    )
+    return formattedDiagnostics // Type check failed
   }
 
-  return null; // Type check passed
+  return null // Type check passed
 }
 
 async function main() {
-  const input = await readInput();
-  const file = input.tool_response?.filePath || input.tool_input?.file_path;
+  const input = await readInput()
+  const file = input.tool_response?.filePath || input.tool_input?.file_path
 
   // Only check TypeScript files
   if (!file || !/\.(ts|tsx)$/.test(file)) {
-    process.exit(0);
+    process.exit(0)
   }
 
-  const typeChecks = runTypeCheck("./tsconfig.json");
+  const typeChecks = runTypeCheck("./tsconfig.json")
   if (typeChecks) {
-    console.error(typeChecks);
-    process.exit(2);
+    console.log(typeChecks)
+    process.exit(2)
   }
 }
 
-main();
+main()
